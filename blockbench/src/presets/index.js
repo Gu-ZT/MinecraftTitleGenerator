@@ -10,6 +10,7 @@ import { AccountButton } from "../account/index.js"
 import { finishBrowsing, onlyBrowsing } from "../browsing.js"
 import { addPresetTitles, isBlank, openPreset } from "../file.js"
 import { FORMAT } from "../format.js"
+import { t } from "../i18n.js"
 import { hidePanels, isSelected, leaveMode, putFirst, showPanels } from "../mode.js"
 import { DropdownControl, SegmentsControl } from "../panels/inputs.js"
 import { stashSelection } from "../selection.js"
@@ -335,7 +336,7 @@ export function registerPresets() {
   registerSaving()
   registerTitleBar()
   mode = new Mode(ID, {
-    name: "Presets",
+    name: t("Presets"),
     icon: "auto_awesome_mosaic",
     category: "navigate",
     condition: { formats: [FORMAT] },

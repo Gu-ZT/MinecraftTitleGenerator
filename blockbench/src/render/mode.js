@@ -1,5 +1,6 @@
 import { ref } from "vue"
 import { FORMAT } from "../format.js"
+import { t } from "../i18n.js"
 import { isSelected, leaveMode } from "../mode.js"
 import { stashSelection } from "../selection.js"
 import { applyAngle, releaseAngle } from "./angle.js"
@@ -46,7 +47,7 @@ function leave() {
 
 export function registerRenderMode() {
   mode = new Mode(ID, {
-    name: "Render",
+    name: t("Render"),
     icon: "photo_camera",
     category: "navigate",
     condition: { formats: [FORMAT] },

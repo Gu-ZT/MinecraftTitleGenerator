@@ -9,6 +9,7 @@ import { MATCH_PANEL, SCALING_PANEL } from "#lib/panels/transform.js"
 import { PANELS } from "#lib/settings/defaults.js"
 import { isModified, wordKey } from "#lib/settings/settings.js"
 import { allWords, chosen as chosenElements, kindOf, selected, selectedElements, shownSettings } from "../host.js"
+import { t } from "../i18n.js"
 import { deleteTitlePanel, titlePanel } from "../mode.js"
 import { inRenderMode, rendered } from "../render/mode.js"
 import { edit } from "../undo.js"
@@ -75,8 +76,8 @@ function openTabMenu(tab, event) {
   const place = clipboardPlace(section)
   if (!canCopySection(section, place)) return
   const name = tab.name.toLowerCase()
-  const items = [{ name: `Copy ${name} settings`, icon: "content_copy", click: () => copySection(section, place) }]
-  if (canPasteSection(section, place)) items.push({ name: `Paste ${name} settings`, icon: "content_paste", click: () => edit(selectedElements(), `Paste title ${name} settings`, () => pasteSection(section, place)) })
+  const items = [{ name: t(`Copy ${name} settings`), icon: "content_copy", click: () => copySection(section, place) }]
+  if (canPasteSection(section, place)) items.push({ name: t(`Paste ${name} settings`), icon: "content_paste", click: () => edit(selectedElements(), `Paste title ${name} settings`, () => pasteSection(section, place)) })
   new Menu(items).open(event)
 }
 
@@ -108,6 +109,7 @@ function section({ id, shapes, groups, panels }) {
       }
     },
     methods: {
+      t,
       remade(panel) {
         return REMADE.includes(panel) ? this.home : ""
       }
@@ -118,7 +120,7 @@ function section({ id, shapes, groups, panels }) {
           <component v-for="group of groups" :key="group + home" :is="group" />
           <title-group v-for="(panel, index) of panels" :key="panel.id + index + word + remade(panel)" :panel="panel" :word="word" />
         </template>
-        <p v-else-if="!element" class="mtg-hint mtg-none">Select a title text or shape to edit it.</p>
+        <p v-else-if="!element" class="mtg-hint mtg-none">{{ t('Select a title text or shape to edit it.') }}</p>
       </div>
     `
   }
@@ -141,6 +143,7 @@ const TitleSections = {
     }
   },
   methods: {
+    t,
     choose({ id }) {
       chosen.value = id
     },
@@ -149,7 +152,7 @@ const TitleSections = {
   template: `
     <div class="mtg-sections">
       <div v-if="element" class="mtg-tabs">
-        <div v-for="tab of tabs" :key="tab.id" class="mtg-tab" :class="{ open: tab === open }" @click="choose(tab)" @contextmenu.prevent="menu(tab, $event)"><i class="material-icons">{{ tab.icon }}</i>{{ tab.name }}</div>
+        <div v-for="tab of tabs" :key="tab.id" class="mtg-tab" :class="{ open: tab === open }" @click="choose(tab)" @contextmenu.prevent="menu(tab, $event)"><i class="material-icons">{{ tab.icon }}</i>{{ t(tab.name) }}</div>
       </div>
       <keep-alive><component :is="section" :key="open.id" /></keep-alive>
     </div>
@@ -178,7 +181,7 @@ const PLACE = { sidebar_index: 0, float_position: [0, 0], float_size: [320, 500]
 export function registerPanels() {
   styles = Blockbench.addCSS(STYLES)
   panels.push(titlePanel("minecraft_title", {
-    name: "Title",
+    name: t("Title"),
     icon: "text_fields",
     growable: true,
     resizable: true,
@@ -186,7 +189,7 @@ export function registerPanels() {
     component: TitleSections
   }))
   for (const { id, name, icon, slot, groups } of RENDER_TABS) {
-    panels.push(new Panel(id, { name, icon, growable: true, resizable: true, default_position: { ...PLACE, slot }, condition: inRenderMode, component: renderSection(groups) }))
+    panels.push(new Panel(id, { name: t(name), icon, growable: true, resizable: true, default_position: { ...PLACE, slot }, condition: inRenderMode, component: renderSection(groups) }))
   }
 }
 

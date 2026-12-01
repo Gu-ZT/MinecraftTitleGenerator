@@ -2,6 +2,7 @@ import { applyType } from "#lib/settings/defaults.js"
 import { freeRowOf } from "#lib/title/title.js"
 import { convert, isCubes } from "./convert/index.js"
 import { FORMAT } from "./format.js"
+import { t } from "./i18n.js"
 import { library } from "./library.js"
 import { titleState } from "./titles.js"
 import { isTitle, types } from "./elements.js"
@@ -61,7 +62,7 @@ async function convertSelected(kind) {
   try {
     await convert(selectedTitles(), kind)
   } catch (err) {
-    Blockbench.showMessageBox({ title: "Couldn't convert the title", message: err.message })
+    Blockbench.showMessageBox({ title: t("Couldn't convert the title"), message: err.message })
     console.error(err)
   }
 }
@@ -69,13 +70,13 @@ async function convertSelected(kind) {
 export function registerActions() {
   const condition = { modes: ["edit"], formats: [FORMAT] }
   actions.push(
-    new Action("add_minecraft_title_text", { name: "Add Minecraft Title Text", icon: "text_fields", category: "edit", condition, click: () => addText() }),
-    new Action("add_minecraft_title_shape", { name: "Add Minecraft Title Shape", icon: "interests", category: "edit", condition, click: () => addShape() })
+    new Action("add_minecraft_title_text", { name: t("Add Minecraft Title Text"), icon: "text_fields", category: "edit", condition, click: () => addText() }),
+    new Action("add_minecraft_title_shape", { name: t("Add Minecraft Title Shape"), icon: "interests", category: "edit", condition, click: () => addShape() })
   )
   converters.push(
-    new Action("add_minecraft_title_word", { name: "Add Word", icon: "match_word", category: "edit", condition: () => !!wordTarget(), click: () => addWord(wordTarget()) }),
-    new Action("convert_minecraft_title_to_cubes", { name: "Convert to Cubes", icon: "view_in_ar", category: "edit", condition: () => selectedTitles().length > 0 && selectedTitles().every(isCubes), click: () => convertSelected("cubes") }),
-    new Action("convert_minecraft_title_to_mesh", { name: "Convert to Mesh", icon: "fa-gem", category: "edit", condition: () => selectedTitles().length > 0, click: () => convertSelected("mesh") })
+    new Action("add_minecraft_title_word", { name: t("Add Word"), icon: "match_word", category: "edit", condition: () => !!wordTarget(), click: () => addWord(wordTarget()) }),
+    new Action("convert_minecraft_title_to_cubes", { name: t("Convert to Cubes"), icon: "view_in_ar", category: "edit", condition: () => selectedTitles().length > 0 && selectedTitles().every(isCubes), click: () => convertSelected("cubes") }),
+    new Action("convert_minecraft_title_to_mesh", { name: t("Convert to Mesh"), icon: "fa-gem", category: "edit", condition: () => selectedTitles().length > 0, click: () => convertSelected("mesh") })
   )
   BarItems.add_element.side_menu.structure.push(...actions.map(action => action.id))
   for (const action of actions.toReversed()) {

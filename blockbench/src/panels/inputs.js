@@ -1,5 +1,6 @@
 import { clamp } from "#lib/core/maths.js"
 import { nearestStep, sliderFill, sliderPosition, sliderRange, sliderValue } from "#lib/panels/slider.js"
+import { t } from "../i18n.js"
 
 const ICONS = { camera: "photo_camera", copy: "content_copy", download: "download", eye: "visibility", hidden: "visibility_off", layers: "layers", plus: "add", trash: "delete" }
 
@@ -33,6 +34,7 @@ export const SliderControl = {
     }
   },
   methods: {
+    t,
     slide(event) {
       this.$emit("change", sliderValue(this, event.target.valueAsNumber))
     },
@@ -49,8 +51,8 @@ export const SliderControl = {
     }
   },
   template: `
-    <div class="mtg-slider" :title="hint">
-      <label>{{ label }}</label>
+    <div class="mtg-slider" :title="t(hint)">
+      <label>{{ t(label) }}</label>
       <input type="number" class="dark_bordered" :value="shown" :min="steps ? min : lowest" :max="steps ? max : highest" :step="steps ? 'any' : step" @change="typed">
       <input type="range" class="tool" :value="position" :min="range.min" :max="range.max" :step="range.step" :style="fill" @pointerdown="$emit('press')" @input="slide" @change="$emit('done')">
     </div>
@@ -61,20 +63,21 @@ export const DropdownControl = {
   props: { value: {}, options: Array, label: { type: String, default: "" } },
   computed: {
     named() {
-      return Object.fromEntries(this.options.map((option, index) => [`option-${index}`, { name: option.label }]))
+      return Object.fromEntries(this.options.map((option, index) => [`option-${index}`, { name: t(option.label) }]))
     },
     chosen() {
       return `option-${this.options.findIndex(option => option.value === this.value)}`
     }
   },
   methods: {
+    t,
     pick(key) {
       this.$emit("change", this.options[Number(key.slice(7))].value)
     }
   },
   template: `
     <div class="mtg-field mtg-fill">
-      <label v-if="label">{{ label }}</label>
+      <label v-if="label">{{ t(label) }}</label>
       <select-input :value="chosen" :options="named" @input="pick" />
     </div>
   `
@@ -82,11 +85,12 @@ export const DropdownControl = {
 
 export const SegmentsControl = {
   props: { value: {}, options: Array, label: { type: String, default: "" }, hint: { type: String, default: "" } },
+  methods: { t },
   template: `
-    <div class="mtg-field" :title="hint">
-      <label v-if="label">{{ label }}</label>
+    <div class="mtg-field" :title="t(hint)">
+      <label v-if="label">{{ t(label) }}</label>
       <ul class="form_inline_select">
-        <li v-for="option of options" :key="String(option.value)" :class="{ selected: option.value === value }" :title="option.title" @click="$emit('change', option.value)">{{ option.label }}</li>
+        <li v-for="option of options" :key="String(option.value)" :class="{ selected: option.value === value }" :title="t(option.title)" @click="$emit('change', option.value)">{{ t(option.label) }}</li>
       </ul>
     </div>
   `
@@ -94,11 +98,12 @@ export const SegmentsControl = {
 
 export const RadioControl = {
   props: { value: {}, options: Array, label: { type: String, default: "" } },
+  methods: { t },
   template: `
     <div class="mtg-field">
-      <label v-if="label">{{ label }}</label>
+      <label v-if="label">{{ t(label) }}</label>
       <div class="mtg-radios">
-        <label v-for="option of options" :key="String(option.value)" class="mtg-radio" :class="{ selected: option.value === value }" :title="option.title"><input type="radio" :checked="option.value === value" @change="$emit('change', option.value)"><span>{{ option.label }}</span></label>
+        <label v-for="option of options" :key="String(option.value)" class="mtg-radio" :class="{ selected: option.value === value }" :title="t(option.title)"><input type="radio" :checked="option.value === value" @change="$emit('change', option.value)"><span>{{ t(option.label) }}</span></label>
       </div>
     </div>
   `
@@ -106,9 +111,10 @@ export const RadioControl = {
 
 export const ToggleControl = {
   props: { value: Boolean, label: String, hint: { type: String, default: "" } },
+  methods: { t },
   template: `
-    <label class="mtg-toggle" :title="hint">
-      <span>{{ label }}</span>
+    <label class="mtg-toggle" :title="t(hint)">
+      <span>{{ t(label) }}</span>
       <input type="checkbox" :checked="value" @change="$emit('change', $event.target.checked)">
     </label>
   `
@@ -117,6 +123,7 @@ export const ToggleControl = {
 export const NumberControl = {
   props: { value: Number, label: String, min: { type: Number, default: 1 }, disabled: Boolean },
   methods: {
+    t,
     typed(event) {
       const number = event.target.valueAsNumber
       if (Number.isInteger(number) && number >= this.min) this.$emit("change", number)
@@ -125,7 +132,7 @@ export const NumberControl = {
   },
   template: `
     <div class="mtg-field mtg-fill">
-      <label>{{ label }}</label>
+      <label>{{ t(label) }}</label>
       <input type="number" class="dark_bordered" :min="min" :value="value" :disabled="disabled" @change="typed">
     </div>
   `

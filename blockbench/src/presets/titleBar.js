@@ -1,4 +1,5 @@
 import { startSavingPreset } from "#lib/presets/savingPreset.js"
+import { t } from "../i18n.js"
 import { canSavePreset } from "./saving.js"
 
 let button = null
@@ -12,8 +13,8 @@ export function hideTitleBar() {
 }
 
 export function registerTitleBar() {
-  button = Interface.createElement("div", { class: "mtg-title-bar", title: "Save this title as a preset" })
-  button.innerHTML = "<i class='material-icons'>bookmark</i><span>Save preset</span>"
+  button = Interface.createElement("div", { class: "mtg-title-bar", title: t("Save this title as a preset") })
+  button.innerHTML = `<i class='material-icons'>bookmark</i><span>${t("Save preset")}</span>`
   button.addEventListener("click", () => startSavingPreset())
   const next = Blockbench.isMobile ? MenuBar.mode_switcher_button : document.getElementById("windows_window_menu")
   next.before(button)

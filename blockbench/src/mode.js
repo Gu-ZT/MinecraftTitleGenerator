@@ -1,5 +1,6 @@
 import { isTitle } from "./elements.js"
 import { FORMAT } from "./format.js"
+import { t } from "./i18n.js"
 
 const ID = "minecraft_title"
 const KEPT_PANELS = ["outliner", "transform", "element"]
@@ -88,7 +89,7 @@ export function registerMode() {
   // the native move, resize, rotate and outliner tools only work while the mode's id is edit
   Object.defineProperty(Modes, "id", { configurable: true, enumerable: true, get: () => inTitleMode() ? "edit" : nativeId.get.call(Modes) })
   mode = new Mode(ID, {
-    name: "Title",
+    name: t("Title"),
     icon: "text_fields",
     default_tool: "move_tool",
     category: "navigate",

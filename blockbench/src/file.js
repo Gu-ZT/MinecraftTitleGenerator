@@ -9,6 +9,7 @@ import { EXTENSION, fileData, presetSource, readTitle, trimUnused } from "#lib/t
 import { isTitle, types } from "./elements.js"
 import { addToFileMenu, removeFromFileMenu } from "./fileMenu.js"
 import { FORMAT } from "./format.js"
+import { t } from "./i18n.js"
 import { openTitleMode } from "./mode.js"
 import { lineTransform, nativeLine, nativePosition, nativeTurn, nativeWordRotation } from "./placing.js"
 import { countedInFile, restoreCounted } from "./stats.js"
@@ -341,7 +342,7 @@ function useCamera() {
 export function registerFile() {
   property = new Property(ModelProject, "object", KEPT, { condition: { formats: [FORMAT] } })
   codec = new Codec(FORMAT, {
-    name: "Minecraft Title",
+    name: t("Minecraft Title"),
     extension: EXTENSION,
     remember: true,
     format: Formats[FORMAT],
@@ -364,7 +365,7 @@ export function registerFile() {
   })
   codec.startPath = () => Project.export_path || Project.save_path
   Object.defineProperty(Formats[FORMAT], "codec", { configurable: true, enumerable: true, get: () => onlyTitles() ? codec : Codecs.project })
-  action = new Action("export_minecraft_title", { name: "Export Minecraft Title", icon: "text_fields", category: "file", condition: () => Format?.id === FORMAT && Outliner.elements.some(isTitle), click: exportTitle })
+  action = new Action("export_minecraft_title", { name: t("Export Minecraft Title"), icon: "text_fields", category: "file", condition: () => Format?.id === FORMAT && Outliner.elements.some(isTitle), click: exportTitle })
   codec.export_action = action
   addToFileMenu(action)
   insteadOf("export_over", saveAll)

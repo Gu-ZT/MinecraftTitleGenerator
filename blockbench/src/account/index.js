@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import { CONNECT_LIFE, connectCode, connectPath } from "#lib/core/connecting.js"
 import { platform } from "#lib/core/platform.js"
 import { account, refreshAccount, signOut } from "#lib/state/account.js"
+import { t } from "../i18n.js"
 import { dropKey, forgetKey, keepKey, startKey } from "./key.js"
 
 const CHECK = 2000
@@ -89,17 +90,18 @@ export const AccountButton = {
     return { account, avatar, broken }
   },
   methods: {
+    t,
     signIn,
     menu(event) {
       new Menu([
-        { name: "Manage account", icon: "manage_accounts", click: () => Blockbench.openLink(platform.asset("/account/")) },
-        { name: "Sign out", icon: "logout", click: () => signOut() }
+        { name: t("Manage account"), icon: "manage_accounts", click: () => Blockbench.openLink(platform.asset("/account/")) },
+        { name: t("Sign out"), icon: "logout", click: () => signOut() }
       ]).open(event.currentTarget)
     }
   },
   template: `
     <button v-if="account" class="mtg-button mtg-account" :title="'Signed in as ' + account.name" @click="menu"><img v-if="avatar" :src="avatar" alt="" referrerpolicy="no-referrer" @error="broken = avatar"><i v-else :class="'fab fa-' + account.provider"></i><span>{{ account.name }}</span></button>
-    <button v-else class="mtg-button mtg-account" title="Sign in to keep your presets under your account. The presets saved in Blockbench, and anything shared from it, move to your account when you do." @click="signIn"><i class="material-icons">person</i><span>Sign in</span></button>
+    <button v-else class="mtg-button mtg-account" title="Sign in to keep your presets under your account. The presets saved in Blockbench, and anything shared from it, move to your account when you do." @click="signIn"><i class="material-icons">person</i><span>{{ t('Sign in') }}</span></button>
   `
 }
 

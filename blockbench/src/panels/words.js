@@ -1,5 +1,6 @@
 import { joinLabel, wordPlaceholder, wordsHint } from "#lib/panels/words.js"
 import { kindOf, selected, selectedElements } from "../host.js"
+import { t } from "../i18n.js"
 import { titleState } from "../titles.js"
 import { beginEdit, edit, finishEdit } from "../undo.js"
 import { addWord, homeElement, removeWord, splitAt } from "../words.js"
@@ -11,7 +12,7 @@ let lastWord = null
 
 export const TitleWords = {
   components: INPUTS,
-  data: () => ({ TARGETS, hint: wordsHint("Add word") }),
+  data: () => ({ TARGETS, hint: t(wordsHint(t("Add word"))) }),
   computed: {
     home: () => selected.value && homeElement(selected.value),
     kind: () => selected.value && kindOf(selected.value),
@@ -32,8 +33,9 @@ export const TitleWords = {
     }
   },
   methods: {
-    joinLabel,
-    placeholder: wordPlaceholder,
+    t,
+    joinLabel: word => t(joinLabel(word)),
+    placeholder: several => t(wordPlaceholder(several)),
     target(kind) {
       const word = kind === "word" && (this.words.find(({ uuid }) => uuid === lastWord) ?? this.words[0])
       this.choose(word || this.home)
@@ -78,16 +80,16 @@ export const TitleWords = {
   },
   template: `
     <section class="mtg-group">
-      <div class="mtg-head"><h3>{{ several ? "Words" : "Text" }}</h3></div>
+      <div class="mtg-head"><h3>{{ t(several ? "Words" : "Text") }}</h3></div>
       <div class="mtg-controls">
         <segments-control v-if="several" :options="TARGETS" :value="kind" @change="target" />
         <div v-for="(word, index) of words" :key="word.uuid" class="mtg-row mtg-word">
           <div v-if="index" class="tool" :class="{ enabled: !word.settings.spaceBefore }" :title="joinLabel(word.settings)" @click="space(word)"><i class="material-icons">{{ word.settings.spaceBefore ? "space_bar" : "link" }}</i></div>
           <span v-else-if="several" class="mtg-space"></span>
           <input ref="fields" type="text" class="dark_bordered mtg-text" :class="{ 'mtg-chosen': kind === 'word' && word === current }" :value="word.settings.text" :placeholder="placeholder(several)" spellcheck="false" @focus="focus(word)" @input="type($event, word)" @change="done" @blur="done" @keydown.delete="backspace($event, word)">
-          <div v-if="several" class="tool" title="Remove this word" @click="remove(word)"><i class="material-icons">clear</i></div>
+          <div v-if="several" class="tool" :title="t('Remove this word')" @click="remove(word)"><i class="material-icons">clear</i></div>
         </div>
-        <button class="mtg-button" @mousedown.prevent @click="add">Add word</button>
+        <button class="mtg-button" @mousedown.prevent @click="add">{{ t('Add word') }}</button>
         <p class="mtg-hint">{{ hint }}</p>
       </div>
     </section>
@@ -95,5 +97,6 @@ export const TitleWords = {
 }
 
 export const FontNote = {
-  template: `<p class="mtg-hint mtg-none">The font and spacing are set for the whole line.</p>`
+  methods: { t },
+  template: `<p class="mtg-hint mtg-none">{{ t('The font and spacing are set for the whole line.') }}</p>`
 }

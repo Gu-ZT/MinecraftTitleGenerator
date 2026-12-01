@@ -1,3 +1,4 @@
+import { t } from "./i18n.js"
 import { whenLibrary } from "./offline.js"
 import { STYLES, startPage } from "./startPage.js"
 
@@ -10,8 +11,8 @@ export function registerFormat({ onNew }) {
   styles = Blockbench.addCSS(STYLES)
   format = new ModelFormat({
     id: FORMAT,
-    name: "Minecraft Title",
-    description: "Make Minecraft styled titles that you can render in high quality",
+    name: t("Minecraft Title"),
+    description: t("Make Minecraft styled titles that you can render in high quality"),
     icon: "text_fields",
     category: "minecraft",
     target: ["Minecraft"],
