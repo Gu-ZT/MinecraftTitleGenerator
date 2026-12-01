@@ -1,0 +1,27 @@
+name: Build and Release Blockbench Plugin
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run plugin
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: blockbench+build.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" blockbench/dist/minecraft_title_generator.js blockbench/icon.png --target "${{ github.sha }}" --title "Blockbench Plugin (${TAG})" --generate-notes
