@@ -8,6 +8,7 @@ import { kerningPairs } from "./kerning.js"
 import { forgetFont, loadImage } from "./font.js"
 import { glyphFor } from "./fontOutline.js"
 import { hasMinecraftGlyph } from "./minecraftFont.js"
+import { pixelFontById } from "./pixelFonts.js"
 import { GENERATED_EDGE_OVERLAYS, withGenerated } from "../texture/overlays/settings.js"
 import { CUSTOM_FONT } from "../settings/settings.js"
 import { SILHOUETTE_TEXT } from "../geometry/shapes.js"
@@ -220,7 +221,7 @@ async function silhouetteTexture(font, entry, sample) {
 async function build(id, source, extraChars = []) {
   const [{ buildSheet }, { exportJson, flatTexture }] = await Promise.all([import("./editor/sheet.js"), import("./editor/export.js")])
   const { font, outlines, mesh, sample } = await editorFont(source, id, extraChars)
-  const { editor, ...entry } = { ...exportJson(font, ""), id, name: font.name || "Custom font", ...(source.strips?.length && { strips: source.strips }) }
+  const { editor, ...entry } = { ...exportJson(font, ""), id, name: pixelFontById(source.pixelFont)?.name || font.name || "Custom font", ...(source.strips?.length && { strips: source.strips }) }
   entry.kerning = kerningPairs(entry.kerning, id)
   if (outlines) entry.outlines = outlines
   if (mesh) {

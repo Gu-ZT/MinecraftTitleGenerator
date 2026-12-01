@@ -6,16 +6,18 @@ import { loadImage } from "../font/font.js"
 import { isCustomFont } from "../settings/settings.js"
 import { readDataUrl } from "../core/files.js"
 import { googleFontSource } from "../font/googleFonts.js"
+import { pixelFontSource } from "../font/pixelFonts.js"
 import { fontCredit } from "../font/credits.js"
 import { fontThumbnail } from "../font/thumbnailUrls.js"
 import { GOOGLE_FONTS } from "./googleFontList.js"
+import { PIXEL_FONTS_GROUP } from "./pixelFontList.js"
 import { host } from "./host.js"
 import { SEARCH_ABOVE, useOpened } from "./opened.js"
 import { usePanel } from "./panel.js"
 import { leastRows, variantRows } from "./pickFloor.js"
 import { reuseRow, usedFonts } from "./uploads.js"
 
-const FONT_TABS = [{ value: "published", label: "All fonts" }, { value: "google", label: "Google Fonts" }, { value: "custom", label: "Custom" }]
+const FONT_TABS = [{ value: "published", label: "All fonts" }, { value: "pixel", label: "Pixel Fonts" }, { value: "google", label: "Google Fonts" }, { value: "custom", label: "Custom" }]
 const IMPORT_HEIGHT = 40
 export const BUILDS = [{ value: false, label: "Cubes" }, { value: true, label: "Mesh" }]
 const publishedFonts = new Map()
@@ -26,6 +28,7 @@ function useFontSource() {
   const { object, font, modified, reset } = usePanel("font")
   const tab = ref(tabOf(object.value))
   const googleLoading = ref(null)
+  const pixelLoading = ref(null)
   const customName = ref("")
   const customImage = ref(null)
   const customUnit = ref(null)
@@ -34,7 +37,7 @@ function useFontSource() {
   const loading = ref(false)
   const usingCustom = computed(() => isCustomFont(object.value.font) && !!object.value.customFont)
   const shownFont = computed(() => tab.value !== "google" ? object.value.font : usingCustom.value ? object.value.customFont.google : null)
-  const uploaded = computed(() => !!object.value.customFont && !object.value.customFont.google)
+  const uploaded = computed(() => !!object.value.customFont && !object.value.customFont.google && !object.value.customFont.pixelFont)
   const imported = computed(() => uploaded.value && object.value.customFont.kind !== "json")
   const squares = computed(() => object.value.customFont?.kind === "outline" && !object.value.customFont.mesh)
   const entry = computed(() => host.library.fonts.find(item => item.id === object.value.font))
@@ -53,7 +56,9 @@ function useFontSource() {
 
   function tabOf(target) {
     if (!isCustomFont(target.font)) return "published"
-    return target.customFont?.google ? "google" : "custom"
+    if (target.customFont?.google) return "google"
+    if (target.customFont?.pixelFont) return "pixel"
+    return "custom"
   }
 
   function entryThumbnail(entry) {
@@ -80,7 +85,8 @@ function useFontSource() {
     tab.value = value
     if (value !== "published") {
       if (!isCustomFont(object.value.font)) publishedFonts.set(object.value.id, object.value.font)
-      if (object.value.customFont && !usingCustom.value && !!object.value.customFont.google === (value === "google")) applyCustom(object.value.customFont)
+      const sourceTab = object.value.customFont?.google ? "google" : object.value.customFont?.pixelFont ? "pixel" : "custom"
+      if (object.value.customFont && !usingCustom.value && sourceTab === value) applyCustom(object.value.customFont)
     } else if (isCustomFont(object.value.font)) {
       object.value.font = publishedFonts.get(object.value.id) ?? DEFAULT_FONT
     }
@@ -119,6 +125,12 @@ function useFontSource() {
     googleLoading.value = font.family
     await applyCustom(googleFontSource(font.family, font.style))
     googleLoading.value = null
+  }
+
+  async function pickPixel(font) {
+    pixelLoading.value = font.id
+    await applyCustom(pixelFontSource(font))
+    pixelLoading.value = null
   }
 
   async function browsed(picked) {
@@ -186,13 +198,14 @@ function useFontSource() {
     return badges
   })
 
-  return { applyCustom, baseFonts, baseId, browsed, browsing, changeImport, chooseTab, clearCustom, customError, customImage, customName, customNote, customUnit, entry, font, foundFonts, googleLoading, imported, loading, modified, object, opened, pickGoogle, reset, reusable, search, searchable, searching, shownFont, squares, tab, upload, uploaded, usingCustom, variantBadges, variants }
+  return { applyCustom, baseFonts, baseId, browsed, browsing, changeImport, chooseTab, clearCustom, customError, customImage, customName, customNote, customUnit, entry, font, foundFonts, googleLoading, imported, loading, modified, object, opened, pickGoogle, pickPixel, pixelLoading, reset, reusable, search, searchable, searching, shownFont, squares, tab, upload, uploaded, usingCustom, variantBadges, variants }
 }
 
 const FILES = ".json,.png,.ttf,.otf,.woff,.woff2,application/json,image/png,font/ttf,font/otf,font/woff,font/woff2"
 
 const inTab = tab => (get, { state }) => state.tab.value === tab
 const published = inTab("published")
+const pixel = inTab("pixel")
 const google = inTab("google")
 const custom = inTab("custom")
 const importing = (get, context) => custom(get, context) && context.state.imported.value && context.state.usingCustom.value
@@ -259,6 +272,9 @@ export const FONT_PANEL = {
         { type: "row", grid: true, controls: [size("height", "Height in pixels"), size("density", "Square size", squared)], shown: importing },
         { type: "hint", text: "Square size is how many pixels each square is. 4 gives chunky squares like Minecraft Ten. Fonts drawn on a pixel grid keep their own.", shown: squared },
         reuseRow((source, { state }) => state.applyCustom(source), custom),
+        { type: "search", placeholder: "Search pixel fonts", shown: pixel },
+        { type: "notice", text: (get, { state }) => state.customError.value, shown: (get, context) => pixel(get, context) && !!context.state.customError.value },
+        { ...PIXEL_FONTS_GROUP, shown: pixel },
         { type: "search", placeholder: "Search Google Fonts", browse: browse("Browse Google Fonts"), shown: google },
         { type: "notice", text: (get, { state }) => state.customError.value, shown: (get, context) => google(get, context) && !!context.state.customError.value },
         { ...GOOGLE_FONTS, shown: google },

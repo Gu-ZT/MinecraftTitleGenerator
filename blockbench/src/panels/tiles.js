@@ -61,7 +61,7 @@ export const TitleTiles = {
         </div>
         <model-tile v-else-if="tile.model" :key="tile.key" :kind="tile.model.kind" :id="tile.model.id" :version="tile.model.version" :selected="tile.selected" @pick="$emit('pick', tile)" />
         <title-tile v-else-if="tile.sample" :key="tile.key" :label="t(tile.label)" :author="tile.author" :selected="tile.selected" @pick="$emit('pick', tile)">
-          <span class="mtg-sample" :data-sample="tile.key"><span v-show="tile.sample.shown" :style="{ fontFamily: tile.sample.family }">ABC</span></span>
+          <span class="mtg-sample" :data-sample="tile.key"><span v-show="tile.sample.shown" :style="{ fontFamily: tile.sample.family }">{{ tile.sample.text || 'ABC' }}</span></span>
         </title-tile>
         <title-tile v-else :key="tile.key" :label="t(tile.label)" :image="tile.image" :unit="tile.unit" :pattern="tile.pattern" :aspect="tile.aspect" :author="tile.author" :badge="tile.badge" :selected="tile.selected" @pick="$emit('pick', tile)" />
       </template>

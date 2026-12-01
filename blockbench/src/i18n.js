@@ -58,6 +58,7 @@ const ZH = {
   "Type your title": "输入标题内容",
 
   "All fonts": "全部字体",
+  "Pixel Fonts": "中文像素",
   "Google Fonts": "Google 字体",
   "Custom": "自定义",
   "Choose a font file": "选择字体文件",
@@ -73,6 +74,7 @@ const ZH = {
   "Loading fonts...": "正在加载字体...",
   "No fonts match": "没有匹配的字体",
   "Search fonts": "搜索字体",
+  "Search pixel fonts": "搜索中文像素字体",
   "Search Google Fonts": "搜索 Google 字体",
   "Search textures": "搜索纹理",
   "Browse fonts": "浏览字体",
