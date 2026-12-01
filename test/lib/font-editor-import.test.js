@@ -12,7 +12,7 @@ import { glyphOf, isBlank } from "#lib/font/editor/glyph.js"
 import { fontFromFiles, fontFromPublished, parseFontJson } from "#lib/font/editor/import.js"
 import { resizeFont, squaresOf } from "#lib/font/editor/sizes.js"
 import { asciiRows, fontFromAscii } from "#lib/font/asciiImport.js"
-import { fontFromOutlines, parseFontFile, suggestedSize } from "#lib/font/fontImport.js"
+import { fontFromOutlines, meshOutlines, parseFontFile, suggestedSize } from "#lib/font/fontImport.js"
 import { templateGlyphs, withTemplateGlyphs } from "#src/fontEditor/template.js"
 import { gridShift, lineUnits, rasterise } from "#lib/font/fontOutline.js"
 import { drawn, sheetOf } from "../helpers/fontEditor.js"
@@ -294,6 +294,22 @@ describe("importing a font file", () => {
     source.names = {}
     const font = fontFromOutlines(source, { height: 21 })
     assert.deepEqual([font.name, font.authors], ["Imported Font", []])
+  })
+
+  test("imports arbitrary Chinese characters when requested, keeping outlines and sheet round-trip", async () => {
+    const source = await testFont("ABH中文")
+    const font = fontFromOutlines(source, { height: 21, characters: ["中", "文"] })
+    assert.deepEqual(font.extras, ["中", "文"])
+    assert.ok(!isBlank(glyphOf(font, "中")))
+    assert.ok(!isBlank(glyphOf(font, "文")))
+    const json = exportJson(font, "")
+    assert.ok(json.order.includes("中文"))
+    const parsed = sheetOf(font)
+    assert.equal(parsed.capHeight, 21)
+    assert.ok(parsed.list.some(cell => cell.char === "中" && cell.width > 0))
+    const outlines = meshOutlines(source, { height: 21, characters: ["中", "文"] })
+    assert.ok(outlines["中"]?.length > 0)
+    assert.ok(outlines["文"]?.length > 0)
   })
 })
 

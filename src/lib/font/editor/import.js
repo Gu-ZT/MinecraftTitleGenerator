@@ -155,7 +155,8 @@ export function fontFromShapes(shapes, { name, authors = [], capHeight, grid = n
     const glyph = glyphFromShape(shape, capHeight, fallback)
     return [char, glyph.width === fallback ? { ...glyph, width: null } : glyph]
   }))
-  const font = { ...createFont({ height: capHeight, width: fallback, grid: grid ?? detectGrid(glyphs), letterCase }), name, id: slug(name), authors: authorList(authors), spaceWidth, glyphs }
+  const extras = extrasOf(Array.from(shapes.keys()))
+  const font = { ...createFont({ height: capHeight, width: fallback, grid: grid ?? detectGrid(glyphs), letterCase }), name, id: slug(name), authors: authorList(authors), spaceWidth, extras, glyphs }
   const marked = autoStretch(font)
   return { ...marked, imported: { ...marked.glyphs, [SPACE_CHAR]: glyphFromShape(null, capHeight, fallback) } }
 }

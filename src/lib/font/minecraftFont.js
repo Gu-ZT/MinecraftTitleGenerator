@@ -1,7 +1,7 @@
 import { mostCommon } from "../core/maths.js"
 import { titleCase } from "../core/names.js"
-import { MULTICASE_CHARACTERS } from "./editor/characters.js"
 import { fontFromShapes } from "./editor/import.js"
+import { importCharacters } from "./fontImport.js"
 import { sourceChars } from "./fontOutline.js"
 import { VANILLA_DEFAULT, VANILLA_SPACE } from "./minecraftVanilla.js"
 
@@ -196,9 +196,14 @@ export function minecraftShape(source, char, { height = SUGGESTED_PIXELS } = {})
   return shape ? { shape, capHeight } : null
 }
 
-export function fontFromMinecraft(source, { height = SUGGESTED_PIXELS } = {}) {
+export function hasMinecraftGlyph(source, char) {
+  return !!glyphOf(source, char)
+}
+
+export function fontFromMinecraft(source, { height = SUGGESTED_PIXELS, characters } = {}) {
   const { block, perUnit, capHeight } = sizing(source, height)
-  const shapes = new Map(MULTICASE_CHARACTERS.map(char => [char, shapeOf(glyphOf(source, char), perUnit, source.lift)]))
+  const chars = importCharacters(characters)
+  const shapes = new Map(chars.map(char => [char, shapeOf(glyphOf(source, char), perUnit, source.lift)]))
   return fontFromShapes(shapes, { name: source.name, capHeight, grid: block, spaceWidth: spaceWidth(source, perUnit) })
 }
 

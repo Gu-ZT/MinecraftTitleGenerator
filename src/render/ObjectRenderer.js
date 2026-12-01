@@ -5,7 +5,7 @@ import { shapeLine } from "../lib/geometry/shapedLine.js"
 import { arcAssets } from "../lib/texture/arcTextures.js"
 import { buildOutline, buildText } from "../lib/geometry/build.js"
 import { textureLimit } from "../lib/texture/canvas.js"
-import { customFontEntry, customFontId } from "../lib/font/customFonts.js"
+import { customFontEntry, customFontId, ensureCustomFontChars } from "../lib/font/customFonts.js"
 import { EulaDeclined } from "../lib/minecraft/eula.js"
 import { withDraftShadows, withFinalShadows } from "../lib/texture/overlays/shadows.js"
 import { CUSTOM_SHAPE, SILHOUETTE_TEXT, shapeOf } from "../lib/geometry/shapes.js"
@@ -471,13 +471,28 @@ export default {
       if (!frame) frame = platform.frame(tick)
     }
 
+    const neededChars = computed(() => {
+      if (object.shape !== null || !isCustomFont(object.font) || !object.customFont) return ""
+      if (object.customFont.kind !== "outline" && object.customFont.kind !== "minecraft") return ""
+      const chars = new Set()
+      for (const word of members.value) {
+        for (const char of Array.from(word.text ?? "")) if (char.trim()) chars.add(char)
+      }
+      return Array.from(chars).sort().join("")
+    })
+
     async function pick(id) {
       const token = ++fontRequest
       const customShape = object.shape === CUSTOM_SHAPE
       if (customShape && !object.customFont) throw new Error("this custom shape has no PNG")
       const shape = object.shape === null || customShape ? null : shapeOf(props.shapes, object.shape)
-      const custom = !shape && isCustomFont(id) && object.customFont ? await customFontEntry(object.customFont) : null
+      let custom = !shape && isCustomFont(id) && object.customFont ? await customFontEntry(object.customFont) : null
       if (token !== fontRequest) return
+      if (custom && neededChars.value) {
+        await ensureCustomFontChars(object.customFont, Array.from(neededChars.value))
+        custom = await customFontEntry(object.customFont)
+        if (token !== fontRequest) return
+      }
       const fonts = shape ? [] : custom ? props.fonts.concat(custom) : props.fonts
       const data = shape ?? custom ?? props.fonts.find(entry => entry.id === id) ?? props.fonts[0]
       if (!data) throw new Error("no fonts available")
@@ -487,6 +502,7 @@ export default {
       const [layout, textures] = await Promise.all([sheetFor(loaded), fontTextures(loaded.sheetFolder, loaded.strips)])
       if (token !== fontRequest) return
       applyFontDefaults(object, loaded, textures, list.value, props.title.quietly)
+      paintedKey = null
       font.value = loaded
       sheet.value = layout
       list.value = textures
@@ -517,6 +533,24 @@ export default {
         if (token === fontRequest) fontError.value = err.message
       })
     }, { immediate: true })
+
+    watch([neededChars, font], async ([chars, loaded]) => {
+      if (!chars || !loaded || object.shape !== null || !isCustomFont(object.font) || !object.customFont) return
+      const missing = Array.from(chars).filter(char => !loaded.glyphs[char])
+      if (!missing.length) return
+      try {
+        const updated = await ensureCustomFontChars(object.customFont, missing)
+        if (updated && wanted.value === loaded.id) {
+          const loading = pick(wanted.value)
+          const token = fontRequest
+          loading.catch(err => {
+            if (token === fontRequest) fontError.value = err.message
+          })
+        }
+      } catch (err) {
+        fontError.value = err.message
+      }
+    })
 
     usePublished(object, props.title, {
       size,

@@ -1,10 +1,13 @@
-import { fontTextures } from "../texture/assets.js"
+import { fontTextures, forgetFolder } from "../texture/assets.js"
 import { IMPORTED_TEXTURES } from "../texture/imported.js"
 import { pixelsOf } from "../texture/canvas.js"
 import { defaultBorder, defaultDepth } from "../settings/defaults.js"
+import { MULTICASE_CHARACTERS } from "./editor/characters.js"
 import { fontFolder } from "./catalog.js"
 import { kerningPairs } from "./kerning.js"
-import { loadImage } from "./font.js"
+import { forgetFont, loadImage } from "./font.js"
+import { glyphFor } from "./fontOutline.js"
+import { hasMinecraftGlyph } from "./minecraftFont.js"
 import { GENERATED_EDGE_OVERLAYS, withGenerated } from "../texture/overlays/settings.js"
 import { CUSTOM_FONT } from "../settings/settings.js"
 import { SILHOUETTE_TEXT } from "../geometry/shapes.js"
@@ -17,6 +20,8 @@ const OVERLAY_BASE = "#404040"
 export const PREVIEW_DETAIL = 3
 const KINDS = [["json", /\.json$/i], ["ascii", /\.png$/i], ["outline", /\.(ttf|otf|woff2?)$/i]]
 const built = new Map()
+const parsedSources = new Map()
+const charStates = new Map()
 const thumbnails = keyed()
 const drawing = new Map()
 const undrawn = new Map()
@@ -61,11 +66,46 @@ export function customThumbnails(fontId) {
 
 export function customFontEntry(source) {
   const id = customFontId(source)
-  if (!built.has(id)) built.set(id, build(id, source).catch(err => {
+  if (!built.has(id)) built.set(id, build(id, source, Array.from(charStates.get(id)?.extra ?? [])).catch(err => {
     built.delete(id)
     throw err
   }))
   return built.get(id)
+}
+
+export async function ensureCustomFontChars(source, chars) {
+  if (!source || source.kind !== "outline" && source.kind !== "minecraft" || !chars?.length) return false
+  const id = customFontId(source)
+  const entry = await customFontEntry(source)
+  let state = charStates.get(id)
+  if (!state) {
+    state = { extra: new Set(), missing: new Set(), queue: Promise.resolve() }
+    charStates.set(id, state)
+  }
+  const run = state.queue.then(async () => {
+    const cached = parsedSources.get(id)
+    if (!cached) return false
+    const existing = new Set(entry.order ?? MULTICASE_CHARACTERS)
+    let added = false
+    for (const char of new Set(chars)) {
+      if (!char.trim() || existing.has(char) || state.extra.has(char) || state.missing.has(char)) continue
+      const hasGlyph = cached.kind === "minecraft" ? hasMinecraftGlyph(cached.parsed, char) : !!glyphFor(cached.parsed, char)
+      if (hasGlyph) {
+        state.extra.add(char)
+        added = true
+      } else {
+        state.missing.add(char)
+      }
+    }
+    if (!added) return false
+    const rebuilt = await build(id, source, Array.from(state.extra))
+    built.set(id, Promise.resolve(rebuilt))
+    forgetFont(id)
+    forgetFolder(fontFolder({ id }))
+    return true
+  })
+  state.queue = run.catch(() => {})
+  return run
 }
 
 async function pixels(url) {
@@ -73,7 +113,7 @@ async function pixels(url) {
   return { data: pixelsOf(image), width: image.width, height: image.height }
 }
 
-async function editorFont({ kind, data, google, style, height, mesh, density }) {
+async function editorFont({ kind, data, google, style, height, mesh, density }, id, extraChars = []) {
   if (kind === "json") {
     const { fontFromFiles, parseFontJson } = await import("./editor/import.js")
     const json = parseFontJson(await (await fetch(data)).text())
@@ -93,13 +133,21 @@ async function editorFont({ kind, data, google, style, height, mesh, density }) 
   }
   if (kind === "minecraft") {
     const { fontFromMinecraft, minecraftSource } = await import("./minecraftFont.js")
-    return { font: fontFromMinecraft(await minecraftSource(await (await fetch(data)).text(), pixels), { height }) }
+    const cached = parsedSources.get(id)
+    const parsed = cached?.kind === "minecraft" ? cached.parsed : await minecraftSource(await (await fetch(data)).text(), pixels)
+    if (!cached) parsedSources.set(id, { kind: "minecraft", parsed })
+    return { font: fontFromMinecraft(parsed, { height, characters: extraChars }) }
   }
   const { atVariation, fontFromOutlines, meshOutlines, parseFontFile } = await import("./fontImport.js")
   const { googleFontBytes, styleParts } = await import("./googleFonts.js")
-  const parsed = await parseFontFile(google ? await googleFontBytes({ family: google, style }) : await (await fetch(data)).arrayBuffer())
-  const source = google && parsed.tables.fvar ? atVariation(parsed, { wght: styleParts(style).weight }) : parsed
-  const options = { height, density: squareSize({ kind, mesh, density }) }
+  const cached = parsedSources.get(id)
+  let source = cached?.kind === "outline" ? cached.parsed : null
+  if (!source) {
+    const parsed = await parseFontFile(google ? await googleFontBytes({ family: google, style }) : await (await fetch(data)).arrayBuffer())
+    source = google && parsed.tables.fvar ? atVariation(parsed, { wght: styleParts(style).weight }) : parsed
+    parsedSources.set(id, { kind: "outline", parsed: source })
+  }
+  const options = { height, density: squareSize({ kind, mesh, density }), characters: extraChars }
   return { font: fontFromOutlines(source, options), outlines: meshOutlines(source, options), mesh }
 }
 
@@ -169,9 +217,9 @@ async function silhouetteTexture(font, entry, sample) {
   return { ...samplePixels(list, capHeight, defaultDepth(entry), sample), scale: sample.scale }
 }
 
-async function build(id, source) {
+async function build(id, source, extraChars = []) {
   const [{ buildSheet }, { exportJson, flatTexture }] = await Promise.all([import("./editor/sheet.js"), import("./editor/export.js")])
-  const { font, outlines, mesh, sample } = await editorFont(source)
+  const { font, outlines, mesh, sample } = await editorFont(source, id, extraChars)
   const { editor, ...entry } = { ...exportJson(font, ""), id, name: font.name || "Custom font", ...(source.strips?.length && { strips: source.strips }) }
   entry.kerning = kerningPairs(entry.kerning, id)
   if (outlines) entry.outlines = outlines

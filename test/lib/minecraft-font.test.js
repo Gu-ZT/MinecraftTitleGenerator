@@ -3,7 +3,7 @@ import { describe, test } from "node:test"
 import { drawnCharacters } from "#lib/font/editor/coverage.js"
 import { glyphOf, isBlank } from "#lib/font/editor/glyph.js"
 import { fontFromFiles } from "#lib/font/editor/import.js"
-import { fontFromMinecraft, isMinecraftFont, minecraftBundle, minecraftNotes, minecraftShape, minecraftSource, readMinecraftFont, suggestedMinecraftSize, textureName } from "#lib/font/minecraftFont.js"
+import { fontFromMinecraft, hasMinecraftGlyph, isMinecraftFont, minecraftBundle, minecraftNotes, minecraftShape, minecraftSource, readMinecraftFont, suggestedMinecraftSize, textureName } from "#lib/font/minecraftFont.js"
 import { VANILLA_DEFAULT } from "#lib/font/minecraftVanilla.js"
 import { minecraftTemplate, templateGlyphs } from "#src/fontEditor/template.js"
 
@@ -161,6 +161,19 @@ describe("turning a Minecraft font into a font", () => {
     const text = await (await fetch(data)).text()
     const read = await minecraftSource(text, async url => url === "texture:basic" ? basic : null)
     assert.deepEqual(read.characters, source.characters)
+  })
+
+  test("imports arbitrary Chinese characters from bitmap providers when requested", () => {
+    const cjk = texture(8, 8, [[CAPITAL, LOWER]])
+    const json = { providers: basicJson.providers.concat({ type: "bitmap", file: "cjk.png", ascent: 7, chars: ["中文"] }) }
+    const mixed = readMinecraftFont(json, new Map([["basic.png", basic], ["cjk.png", cjk]]), { fileName: "custom.json" })
+    assert.ok(hasMinecraftGlyph(mixed, "中"))
+    assert.ok(hasMinecraftGlyph(mixed, "文"))
+    assert.ok(!hasMinecraftGlyph(mixed, "字"))
+    const font = fontFromMinecraft(mixed, { height: 7, characters: ["中", "文"] })
+    assert.deepEqual(font.extras, ["中", "文"])
+    assert.ok(!isBlank(glyphOf(font, "中")))
+    assert.ok(!isBlank(glyphOf(font, "文")))
   })
 })
 
